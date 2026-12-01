@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HarmoniX · Hand</title>
+<style>
+:root{--bg:#16111f;--panel:#201a2e;--ink:#eee9f8;--muted:#a99cc4;--line:#3a2f52;--soft:#2c2342;--accent:#b197fc;--accent-ink:#1a1230}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,sans-serif;overflow:hidden}
+#app{height:100%;display:flex;flex-direction:column}
+header{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:8px 14px;border-bottom:1px solid var(--line);background:var(--panel)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;background:transparent;color:var(--ink);padding:6px 10px;font:inherit;cursor:pointer}
+.seg button.on{background:var(--accent);color:var(--accent-ink)}
+.lbl{font-size:12px;color:var(--muted)}
+.ctl{display:flex;gap:6px;align-items:center}
+.btn,select{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;padding:6px 11px;font:inherit}
+.btn{cursor:pointer}
+.s-sol .h-sol,.s-dia .h-dia,.s-chr .h-chr{display:none!important}
+
+#stage{flex:1;position:relative;min-height:0;overflow:hidden;background:#120d1c}
+#cam{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#video{position:absolute;width:1px;height:1px;opacity:0}
+#start{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:5;padding:10px 26px;font-size:16px;background:var(--accent);color:var(--accent-ink);border:0;border-radius:10px;box-shadow:0 4px 18px #0006}
+.ov{position:absolute;background:color-mix(in srgb,var(--panel) 80%,transparent);backdrop-filter:blur(6px);border:1px solid var(--line);border-radius:12px}
+#vol{left:10px;top:12px;bottom:12px;width:34px;overflow:hidden}
+#volfill{position:absolute;left:0;right:0;bottom:0;background:color-mix(in srgb,var(--accent) 40%,transparent)}
+#knob{position:absolute;left:3px;right:3px;height:8px;margin-top:-4px;border-radius:4px;background:var(--accent)}
+#spk{position:absolute;left:5px;bottom:6px;width:24px;height:24px;color:var(--ink)}
+.stack{display:flex;flex-direction:column;padding:4px;gap:2px;top:12px;bottom:12px}
+.it{flex:1;min-height:0;display:flex;align-items:center;gap:8px;padding:2px 8px;border-radius:9px}
+.it img{height:100%;max-height:52px;aspect-ratio:1;flex:none;object-fit:contain}
+/* PNGs are drawn dark on transparent: flip to light on the dark panels, back to dark on the lit (purple) pose. Delete these two rules if your PNGs are already light. */
+.it img{filter:invert(1)}
+.it.on img{filter:none}
+.it b{display:block;font-size:14px;line-height:1.1}
+.it small{display:block;font-size:11px;opacity:.75;line-height:1.1}
+.it.on{background:var(--accent);color:var(--accent-ink)}
+#lstack{left:54px;width:132px}#quals{left:54px;width:168px}#rstack{right:10px;width:112px}
+#kbd{right:10px;top:12px;bottom:12px;width:174px;border:0;border-radius:12px;background:transparent;backdrop-filter:none;display:flex;flex-direction:column;padding:4px;gap:5px}
+.key{flex:1;align-self:stretch;width:100%;box-sizing:border-box;display:flex;align-items:center;padding-left:14px;border:1px solid var(--line);border-radius:9px;background:var(--panel);font-size:14px;font-weight:600}
+.key.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.wheel{height:min(340px,88%);aspect-ratio:1;top:50%;transform:translateY(-50%);border-radius:50%;border:0;background:none;backdrop-filter:none}
+#lwheel{left:62px}#rwheel{right:30px}
+.wheel svg{width:100%;height:100%}
+.arc{fill:color-mix(in srgb,var(--panel) 80%,transparent);stroke:var(--line);stroke-width:.8}
+.seg2.on .arc{fill:var(--accent)}
+.wheel text{fill:var(--ink);text-anchor:middle;dominant-baseline:middle;font-size:9px;font-weight:600}
+.wheel .t2{font-size:7.5px;font-weight:400}
+.seg2.on text{fill:var(--accent-ink)}
+.wheel .hole{fill:color-mix(in srgb,var(--panel) 80%,transparent)}
+header .swap{margin-left:auto;display:flex;align-items:center;border:1px solid var(--line);border-radius:8px;padding:4px 8px;color:var(--ink);background:var(--panel)}
+.swap img{height:28px;width:auto;filter:invert(1)}
+</style>
+</head>
+<body class="s-sol">
+<div id="app">
+<header>
+  <div class="ctl"><span class="lbl">Mode</span><div class="seg"><button data-v="sol">Solfege</button><button data-v="dia">Diatonic</button><button data-v="chr">Chromatic</button></div></div>
+  <div class="ctl h-chr"><span class="lbl">Key</span><select id="tonic"></select><select id="scale"><option value="0">Major</option><option value="1">Minor</option></select></div>
+  <a class="swap" href="body.html" title="Switch to full-body mode"><img src="imgs/body/body-icon.png" alt="Body mode"></a>
+</header>
+
+<div id="stage">
+  <canvas id="cam"></canvas>
+  <video id="video" autoplay muted playsinline></video>
+  <button class="btn" id="start">Start</button>
+
+  <div id="vol" class="ov"><div id="volfill"></div><div id="knob"></div><svg id="spk" viewBox="0 0 24 24" fill="currentColor"><path d="M3 9v6h4l5 4V5L7 9H3zm13.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg></div>
+  <div id="lstack" class="ov stack h-dia h-chr"></div>
+  <div id="rstack" class="ov stack h-dia h-chr"></div>
+  <div id="quals" class="ov stack h-sol h-dia"></div>
+  <div id="kbd" class="ov h-sol h-chr"></div>
+  <div id="lwheel" class="ov wheel h-sol h-chr"></div>
+  <div id="rwheel" class="ov wheel h-sol h-dia"></div>
+</div>
+</div>
+
+<script type="module">
+import {HandLandmarker, FilesetResolver} from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
+const WASM = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm";
+const MODEL = "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task";
+
+/* ---- tuning knobs ---- */
+const PINCH = 0.25;        // thumb-tip to index-tip distance, as a fraction of palm size
+const GAIN = 1.8;          // wheel angle = hand tilt x GAIN (so a +-100 degree wrist tilt covers the whole circle)
+const YTOP = .15, YBOT = .85;   // hand heights (0 = top of image) that map to loud/quiet and highest/lowest note
+const HOLD = 3;            // frames a gesture must last before it counts
+
+const $ = s => document.querySelector(s);
+const S = {mode:'sol'};
+const LETT = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'], FLAT = ['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
+const dual = pc => LETT[pc]===FLAT[pc] ? LETT[pc] : `${LETT[pc]}/${FLAT[pc]}`;
+const ALPH = [9,10,11,0,1,2,3,4,5,6,7,8], RN = ['I','II','III','IV','V','VI','VII'];
+const QN = {'0,4,7':'','0,3,7':'m','0,3,6':'dim','0,4,8':'aug','0,4,7,11':'maj7','0,4,7,10':'7','0,3,7,10':'m7','0,3,6,10':'ø7','0,3,6,9':'dim7','0,4,8,10':'aug7','0,3,7,11':'m(maj7)','0,4,8,11':'aug(maj7)'};
+const QT = [[0,4,7],[0,3,7],[0,4,8],[0,3,6]], QSV = [[0,4,7,10],[0,3,7,10],[0,4,8,10],[0,3,6,9]];
+const QUALS = [['Major','open palm',[1,1,1,1,1],0],['Minor','fist, palm',[0,0,0,0,0],0],['Augmented','open, back of hand',[1,1,1,1,1],1],['Diminished','fist, back of hand',[0,0,0,0,0],1]];
+const SOLF = ['do','re','mi','fa','sol','la','ti'];
+
+const pcName = m => LETT[((m%12)+12)%12];
+const dualChordName = (m, suffix='') => dual(((m%12)+12)%12) + suffix;
+
+/* ---- theory ---- */
+let tonic = 0, minor = false, vol = .7, pinch = false, qual = 0, nSel = null, cSel = null, sounding = [], cur = null;
+const sc = () => minor ? [0,2,3,5,7,8,10] : [0,2,4,5,7,9,11];
+const syls = () => minor ? ['la','ti','do','re','mi','fa','sol'] : SOLF;
+const degMidi = (d, base) => base + tonic + sc()[d%7] + 12*Math.floor(d/7);
+const nm = () => 60 + tonic + sc()[nSel];
+function dchord(d, sev){
+  const m = (sev ? [0,2,4,6] : [0,2,4]).map(k => degMidi(d+k, 48)), iv = m.map(x=>x-m[0]);
+  return {midis: m, name: dualChordName(m[0], QN[iv.join()] ?? ''), tri: iv.slice(0,3).join()};
+}
+function roman(d){ const t = dchord(d,false).tri; let r = RN[d]; if(t==='0,3,7'||t==='0,3,6') r = r.toLowerCase(); return t==='0,3,6' ? r+'°' : r; }
+function chord(){
+  if(cSel === null) return null;
+  if(S.mode === 'chr'){ const iv = (pinch?QSV:QT)[qual], r = 48+cSel; return {midis: iv.map(x=>r+x), name: dualChordName(r, QN[iv.join()] ?? '')}; }
+  return dchord(cSel, S.mode==='dia' && pinch);
+}
+
+/* ---- audio ---- */
+let ac = null, master = null; const voices = {};
+function audio(){ if(!ac){ ac = new AudioContext(); master = ac.createGain(); master.connect(ac.destination); } master.gain.setTargetAtTime(vol*.5, ac.currentTime, .02); }
+function on(m){ const o = ac.createOscillator(), g = ac.createGain(), t0 = ac.currentTime;
+  o.type = 'triangle'; o.frequency.value = 440*Math.pow(2,(m-69)/12);
+  g.gain.setValueAtTime(0,t0); g.gain.linearRampToValueAtTime(.2,t0+.02); o.connect(g); g.connect(master); o.start(); voices[m] = {o,g}; }
+function off(m){ const v = voices[m]; if(!v) return; const t0 = ac.currentTime;
+  v.g.gain.cancelScheduledValues(t0); v.g.gain.setValueAtTime(v.g.gain.value,t0); v.g.gain.linearRampToValueAtTime(0,t0+.08); v.o.stop(t0+.1); delete voices[m]; }
+function recompute(){
+  cur = chord();
+  const list = [...new Set([...(nSel===null||S.mode==='chr' ? [] : [nm()]), ...(cur ? cur.midis : [])])];
+  if(ac) audio();
+  sounding.filter(m=>!list.includes(m)).forEach(off); list.filter(m=>!sounding.includes(m)).forEach(on);
+  sounding = list; render();
+}
+
+/* ---- display (indicators only; the camera drives everything) ---- */
+const nIt = [], cIt = [], qIt = [], keys = [], lw = [], rw = []; let restIt;
+/* PNG icons live in imgs/hand/ */
+const SOLF_IMG = ['do','re','mi','fa','sol','la','ti'], CHORD_IMG = ['one','two','three','four','five','six','seven'], QUAL_IMG = ['open-palm','fist-palm','open-back','fist-back'];
+function item(box, src){
+  const d = document.createElement('div'); d.className = 'it';
+  const im = new Image(); im.src = `imgs/hand/${src}.png`; im.alt = ''; d.appendChild(im);
+  d.insertAdjacentHTML('beforeend', '<span><b></b><small></small></span>'); box.appendChild(d); return d; }
+const setIt = (d, a, b) => { d.querySelector('b').textContent = a; d.querySelector('small').textContent = b || ''; };
+for(let d=6; d>=0; d--) nIt[d] = item($('#rstack'), 'solfege/' + SOLF_IMG[d]);
+for(let d=0; d<7; d++) cIt[d] = item($('#lstack'), 'solfege/' + CHORD_IMG[d]);
+restIt = item($('#lstack'), 'solfege/fist');
+QUALS.forEach((q,i) => { qIt[i] = item($('#quals'), QUAL_IMG[i]); setIt(qIt[i], q[0], ''); });
+for(let d=6; d>=0; d--){ const k = document.createElement('div'); k.className = 'key'; k.innerHTML = '<span></span>'; $('#kbd').appendChild(k); keys[d] = k; }
+function wheel(el, n, two, arr){
+  const arc = i => { const a0 = (i-.5)*2*Math.PI/n-Math.PI/2, a1 = (i+.5)*2*Math.PI/n-Math.PI/2, p = (r,a) => `${(r*Math.cos(a)).toFixed(2)} ${(r*Math.sin(a)).toFixed(2)}`;
+    return `M${p(96,a0)} A96 96 0 0 1 ${p(96,a1)} L${p(56,a1)} A56 56 0 0 0 ${p(56,a0)}Z`; };
+  let h = '<svg viewBox="-100 -100 200 200">';
+  for(let i=0;i<n;i++){ const a = i*2*Math.PI/n-Math.PI/2, x = (76*Math.cos(a)).toFixed(1), y = (76*Math.sin(a)).toFixed(1);
+    h += `<g class="seg2"><path class="arc" d="${arc(i)}"/><text class="t1" x="${x}" y="${two?+y-4:y}"></text>${two?`<text class="t2" x="${x}" y="${+y+6}"></text>`:''}</g>`; }
+  el.innerHTML = h + '</svg>';
+  el.querySelectorAll('.seg2').forEach((g,i)=>arr[i] = {g, t1: g.querySelector('.t1'), t2: g.querySelector('.t2')});
+}
+wheel($('#lwheel'), 7, true, lw);
+wheel($('#rwheel'), 12, false, rw);
+function render(){
+  const s = sc(), sy = syls(), cn = cur ? cur.name : '–';
+  for(let d=0; d<7; d++){
+    const pc = (tonic+s[d])%12;
+    setIt(nIt[d], sy[d], dual(pc)); nIt[d].classList.toggle('on', nSel===d);
+    keys[d].firstChild.textContent = dual(pc); keys[d].classList.toggle('on', nSel===d);
+    setIt(cIt[d], roman(d), dchord(d,false).name); cIt[d].classList.toggle('on', cSel===d);
+    lw[d].t1.textContent = roman(d); lw[d].t2.textContent = dchord(d, pinch).name; lw[d].g.classList.toggle('on', cSel===d);
+  }
+  setIt(restIt, 'rest', ''); restIt.classList.toggle('on', cSel===null);
+  for(let i=0;i<12;i++){ rw[i].t1.textContent = dual(ALPH[i]); rw[i].g.classList.toggle('on', cSel===ALPH[i]); }
+  qIt.forEach((q,i)=>q.classList.toggle('on', qual===i));
+  $('#volfill').style.height = (vol*100)+'%'; $('#knob').style.top = ((1-vol)*100)+'%';
+}
+
+/* ---- reading a hand: 21 landmarks -> a few simple facts ---- */
+function feats(lm, aspect){
+  const P = lm.map(p => ({x: p.x*aspect, y: p.y}));                    // same units on both axes
+  const d = (a,b) => Math.hypot(P[a].x-P[b].x, P[a].y-P[b].y), size = d(0,9);
+  const f = [d(4,17) > d(3,17)*1.05, ...[8,12,16,20].map(t => d(t,0) > d(t-2,0))];   // thumb, index, middle, ring, pinky extended?
+  const cross = (P[5].x-P[0].x)*(P[17].y-P[0].y) - (P[5].y-P[0].y)*(P[17].x-P[0].x);
+  return {f, key: f.map(Number).join(''), n: f.slice(1).filter(Boolean).length,
+    pinch: d(4,8) < PINCH*size,
+    pw: d(5,17)/size,                                                      // palm width: small = hand seen edge-on (palm facing sideways)
+    ext: [8,12,16,20].reduce((s,t) => s + d(t,t-3), 0)/4/size,             // how far fingertips are from knuckles: ~0.4 fist, ~0.7 relaxed, ~1 flat
+    droop: [8,12,16,20].reduce((s,t,i) => s + P[t].y - P[[5,9,13,17][i]].y, 0)/4/size,   // + = fingertips hang below the knuckles
+    indexUp: lm[8].y < lm[5].y,
+    allDown: [8,12,16,20].every((t,i) => P[t].y - P[[5,9,13,17][i]].y > .05*size),   // every fingertip hangs below its knuckle
+    thumbGap: d(4,12)/size,                                                // thumb tip to middle fingertip: small = tucked in, large = held apart
+    thumbStraightDown: (P[4].y-P[2].y) > .45*size && Math.abs(P[4].x-P[2].x) < .5*(P[4].y-P[2].y),
+    theta: Math.atan2(P[9].x-P[0].x, -(P[9].y-P[0].y))*180/Math.PI,    // 0 = fingers up, + = tilted clockwise on screen
+    y: lm[9].y, thumbDown: lm[4].y > lm[0].y,
+    palm: cross < 0};                                                       // true = palm toward camera (for the left hand)
+}
+const CP = ['01000','01100','11100','01111','11111','10000'];            // left-hand symbols 1-6 (thumb,index,middle,ring,pinky)
+const chordSym = h => h.pinch ? 6 : (i => i>=0 ? i : null)(CP.indexOf(h.key));
+/* tunable: all angles in degrees, sizes relative to hand size (wrist to middle knuckle) */
+const LA_EXT = .6, LA_GAP = .35, WIDE = .45, RE_MAX = 45;     // WIDE: palm-width ratio above which the palm is facing the camera
+function noteSym(h){                                                       // right-hand solfege: 0 do .. 6 ti
+  const a = Math.abs(h.theta), sideways = a > 55 && a < 125;
+  if(h.f[1] && h.n===1)                                                      // ti: index out and up on a diagonal, other fingers curled, thumb tucked against them
+    return a > 15 && a < 95 && h.indexUp && h.thumbGap < LA_GAP ? 6 : null;
+  if(h.allDown && h.ext > LA_EXT && h.thumbGap > LA_GAP) return 5;          // la: all four fingers drooping, thumb held apart
+  if(h.n===0){                                                               // closed fist:
+    if(h.thumbStraightDown) return 3;                                        //   fa: thumb pointing straight down
+    return sideways ? 0 : null;                                              //   do: sideways fist (thumb hidden or roughly horizontal)
+  }
+  if(h.n===4){
+    if(a < 20 || a >= 115) return null;
+    if(a < RE_MAX) return 1;                                                 // re: open hand within RE_MAX degrees of upright
+    return h.pw > WIDE ? 4 : 2;                                              // level hand: palm toward camera, thumb up = sol; edge-on (palm down) = mi
+  }
+  return null;
+}
+const shape = h => h.pinch ? 'seventh' : h.n>=3 ? 'triad' : null;          // null = fist (silent)
+const dial = (theta, n) => Math.floor(((((Math.max(-100,Math.min(100,theta))*GAIN)%360)+360)%360 + 180/n) / (360/n)) % n;
+const clamp01 = v => Math.min(1, Math.max(0, v));
+const BONES = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+const hold = {};
+function stable(id, v){ const h = hold[id] || (hold[id] = {v:null,c:0,out:null}); if(v===h.v) h.c++; else { h.v = v; h.c = 1; } if(h.c>=HOLD) h.out = v; return h.out; }
+
+let sig = '';
+function handle(res, cx, aspect){
+  let L = null, R = null;
+  const sides = res.handedness || res.handednesses || [];
+  res.landmarks.forEach((lm,i) => {
+    let left = sides[i][0].categoryName === 'Right';   // labels come out opposite on a mirrored webcam
+    const h = feats(lm, aspect); if(left) L = h; else R = h;
+    const col = left ? '#ffd43b' : '#b197fc', W = cx.canvas.width, H = cx.canvas.height;
+    cx.strokeStyle = col; cx.fillStyle = col; cx.lineWidth = 2;
+    BONES.forEach(([a,b]) => { cx.beginPath(); cx.moveTo(lm[a].x*W, lm[a].y*H); cx.lineTo(lm[b].x*W, lm[b].y*H); cx.stroke(); });
+    lm.forEach(p => { cx.beginPath(); cx.arc(p.x*W, p.y*H, 4, 0, 7); cx.fill(); });
+  });
+  let n = null, c = null, sev = false;
+  if(S.mode==='sol'){ if(R) n = noteSym(R); if(L) c = chordSym(L); }
+  else if(S.mode==='dia'){
+    if(R && R.n>=2) n = 6 - Math.min(6, Math.floor(clamp01((R.y-YTOP)/(YBOT-YTOP))*7));
+    const s = L && shape(L); if(s){ c = dial(L.theta,7); sev = s==='seventh'; }
+  } else {
+    const s = R && shape(R); if(s){ c = ALPH[dial(R.theta,12)]; sev = s==='seventh'; }
+    if(L && (L.n>=3 || L.n<=1)) qual = (L.palm ? 0 : 2) + (L.n>=3 ? 0 : 1);
+  }
+  if(L) vol += (1 - clamp01((L.y-YTOP)/(YBOT-YTOP)) - vol) * .3;
+  nSel = stable('n', n); cSel = stable('c', c); pinch = sev;
+  const now = [nSel, cSel, pinch, qual, vol.toFixed(2)].join();
+  if(now !== sig){ sig = now; recompute(); }
+}
+
+/* ---- camera + hand tracker ---- */
+const video = $('#video'), cv = $('#cam'), cx = cv.getContext('2d');
+let landmarker, lastT = -1;
+function loop(){
+  if(video.readyState >= 2 && video.currentTime !== lastT){
+    lastT = video.currentTime;
+    const w = video.videoWidth, h = video.videoHeight;
+    if(cv.width !== w){ cv.width = w; cv.height = h; }
+    cx.save(); cx.translate(w,0); cx.scale(-1,1); cx.drawImage(video,0,0,w,h); cx.restore();   // mirror view; the tracker sees the mirrored image too
+    handle(landmarker.detectForVideo(cv, performance.now()), cx, w/h);
+  }
+  requestAnimationFrame(loop);
+}
+$('#start').onclick = async () => {
+  const btn = $('#start');
+  btn.disabled = true; btn.textContent = 'Loading…';
+  try {
+    audio();
+    video.srcObject = await navigator.mediaDevices.getUserMedia({video:{width:1280,height:720}});
+    await video.play();
+    landmarker = await HandLandmarker.createFromOptions(await FilesetResolver.forVisionTasks(WASM),
+      {baseOptions:{modelAssetPath:MODEL}, runningMode:'VIDEO', numHands:2});
+    btn.style.display = 'none'; loop();
+  } catch(e){
+    btn.disabled = false; btn.textContent = 'Start'; btn.title = e.message;
+  }
+};
+
+/* ---- key + mode ---- */
+LETT.forEach((n,i)=>{ const o = document.createElement('option'); o.value = i; o.textContent = dual(i); $('#tonic').appendChild(o); });
+$('#tonic').onchange = e => { tonic = +e.target.value; recompute(); };
+$('#scale').onchange = e => { minor = e.target.value==='1'; recompute(); };
+function sync(){
+  document.body.className = `s-${S.mode}`;
+  document.querySelectorAll('[data-v]').forEach(b => b.classList.toggle('on', S.mode===b.dataset.v));
+}
+document.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { S.mode = b.dataset.v; nSel = cSel = null; sync(); recompute(); });
+sync(); recompute();
+</script>
+</body>
+</html>
