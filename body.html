@@ -87,7 +87,7 @@ header .swap{margin-left:auto;display:flex;align-items:center;border:1px solid v
   <canvas id="cam"></canvas>
   <video id="video" autoplay muted playsinline></video>
   <button class="btn" id="start">Start</button>
-  <div id="dbg" class="ov" style="display:none;left:50%;transform:translateX(-50%);bottom:100px;padding:3px 10px;font-size:11px;color:var(--muted)"></div>
+  <div id="poseReadout" class="ov" style="display:none;left:50%;transform:translateX(-50%);bottom:100px;padding:3px 10px;font-size:11px;color:var(--muted)"></div>
   <div id="armL" class="ov grid"></div><div id="armR" class="ov grid"></div><div id="legs" class="ov grid"></div>
   <div id="chords" class="ov stack"></div><div id="keys" class="ov grid"></div>
   <div id="mm" class="ov"><img src="imgs/body/jump.png" alt="Jump to switch major/minor"><button id="mj">Maj</button><button id="mn">Min</button></div>
@@ -235,7 +235,7 @@ function jumped(P, T){
 
 const BONES = [[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28]];
 let sig = '', dbgOn = false;
-addEventListener('keydown', e => { if(e.key === 'd'){ dbgOn = !dbgOn; $('#dbg').style.display = dbgOn ? '' : 'none'; } });   // press D to show/hide the pose readout
+addEventListener('keydown', e => { if(e.key === 'd'){ dbgOn = !dbgOn; $('#poseReadout').style.display = dbgOn ? '' : 'none'; } });   // press D to show/hide the pose readout
 function handle(res, cx, asp){
   const lm = res.landmarks[0], W = cx.canvas.width, H = cx.canvas.height; let F = null;
   if(lm){
@@ -244,7 +244,7 @@ function handle(res, cx, asp){
     [0,11,12,13,14,15,16,23,24,25,26,27,28].forEach(i => { cx.beginPath(); cx.arc(lm[i].x*W, lm[i].y*H, 4, 0, 7); cx.fill(); });
     F = feats(lm, asp);
   }
-  if(dbgOn) $('#dbg').textContent = !F ? 'no body' : `chord pose ${chordPose(F)} | sw ${F.sw.toFixed(2)} tilt ${F.tl|0} | legs ${F.g} | arms L${F.L.p} R${F.R.p} | bend L${F.L.bend|0} R${F.R.bend|0}`;
+  if(dbgOn) $('#poseReadout').textContent = !F ? 'no body' : `chord pose ${chordPose(F)} | sw ${F.sw.toFixed(2)} tilt ${F.tl|0} | legs ${F.g} | arms L${F.L.p} R${F.R.p} | bend L${F.L.bend|0} R${F.R.bend|0}`;
   if(S.mode !== 'dia'){
     const at = (a,p) => { const i = p == null ? -1 : a.indexOf(p); return i < 0 ? null : i; }, c = cfg();
     sel = {r: stable('r', F && at(c.arm,F.R.p)), l: stable('l', F && at(c.arm,F.L.p)), g: stable('g', F ? at(c.leg,F.g) : null)};
