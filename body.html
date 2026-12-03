@@ -10,10 +10,10 @@
 html,body{height:100%;margin:0}
 body{background:radial-gradient(ellipse at 50% 38%,#7b5bc0,#52389a 55%,#2d1d66) fixed;color:var(--ink);font:15px/1.4 Jost,system-ui,sans-serif;overflow:hidden}
 body::before{content:"";position:fixed;inset:12px;border:1.2px solid var(--accent);border-radius:22px;outline:1.5px dotted #cdb8f5b3;outline-offset:-9px;pointer-events:none;z-index:9}
-body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:9;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 1L15 8L8 15L1 8Z' fill='%233a2780' stroke='%23f6c9e4' stroke-width='1.2'/%3E%3C/svg%3E") left 4.6px top calc(50% - 8px)/16px 16px no-repeat,
-url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 1L15 8L8 15L1 8Z' fill='%233a2780' stroke='%23f6c9e4' stroke-width='1.2'/%3E%3C/svg%3E") right 4.6px top calc(50% - 8px)/16px 16px no-repeat,
-url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 1L15 8L8 15L1 8Z' fill='%233a2780' stroke='%23f6c9e4' stroke-width='1.2'/%3E%3C/svg%3E") left calc(50% - 8px) top 4.6px/16px 16px no-repeat,
-url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 1L15 8L8 15L1 8Z' fill='%233a2780' stroke='%23f6c9e4' stroke-width='1.2'/%3E%3C/svg%3E") left calc(50% - 8px) bottom 4.6px/16px 16px no-repeat}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:9;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 1L15 8L8 15L1 8Z' fill='%233a2780' stroke='%23f6c9e4' stroke-width='1.2'/%3E%3C/svg%3E") left 4.6px top 50%/16px 16px no-repeat,
+url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 1L15 8L8 15L1 8Z' fill='%233a2780' stroke='%23f6c9e4' stroke-width='1.2'/%3E%3C/svg%3E") right 4.6px top 50%/16px 16px no-repeat,
+url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 1L15 8L8 15L1 8Z' fill='%233a2780' stroke='%23f6c9e4' stroke-width='1.2'/%3E%3C/svg%3E") left 50% top 4.6px/16px 16px no-repeat,
+url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 1L15 8L8 15L1 8Z' fill='%233a2780' stroke='%23f6c9e4' stroke-width='1.2'/%3E%3C/svg%3E") left 50% bottom 4.6px/16px 16px no-repeat}
 #app{height:100%;box-sizing:border-box;padding:clamp(28px,3.6vw,40px);gap:12px;display:flex;flex-direction:column}
 header{display:flex;flex:0 0 46px;height:46px;min-height:46px;box-sizing:border-box;flex-wrap:nowrap;gap:8px 14px;align-items:center;padding:3px 12px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;border:1px solid var(--line);border-radius:26px;background:rgba(255,255,255,.07)}
 header::-webkit-scrollbar{display:none}
@@ -54,6 +54,8 @@ url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-12 -
 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-12 -12 24 24'%3E%3Cpath d='M0-11Q0 0 11 0Q0 0 0 11Q0 0-11 0Q0 0 0-11Z' fill='%23f1e4ff'/%3E%3C/svg%3E") 70% 92%/10px 10px no-repeat,
 radial-gradient(ellipse at 50% 45%,transparent 30%,rgba(22,12,66,.8) 100%),
 linear-gradient(rgba(58,39,128,.4),rgba(34,20,92,.5))}
+#stage::after{transition:opacity .5s}
+#stage.live::after{opacity:0}
 #stage>.ov,#stage>.grid{z-index:2}
 #cam{filter:saturate(.5) brightness(.8) contrast(1.05)}
 #cam{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -365,6 +367,7 @@ $('#start').onclick = async () => {
     audio();
     video.srcObject = await navigator.mediaDevices.getUserMedia({video:{width:1280,height:720}});
     await video.play();
+    $('#stage').classList.add('live');
     btn.textContent = 'Loading model…';
     const fs = await FilesetResolver.forVisionTasks(WASM);
     for(const m of MODELS){ try { landmarker = await PoseLandmarker.createFromOptions(fs, {baseOptions:{modelAssetPath:m}, runningMode:'VIDEO', numPoses:1}); break; } catch(e){ console.warn('model failed', m, e); if(m === MODELS.at(-1)) throw e; } }
