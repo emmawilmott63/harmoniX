@@ -152,7 +152,7 @@ const BASE = {g:48, l:60, r:72};   // legs low, left arm mid, right arm high
 /* PNG icons: imgs/body/{arms,legs,full}/<name>.png. Each list is in internal pose-id order; if a name is on the wrong pose, just swap it here. */
 const ARM_IMG = ['down','down-out','out','up-out','up','cross-down','cross-out','cross-up','hip','head','in-chest','in-armpit'];
 const LEG_IMG = ['together','apart','crouch','squat','lunge-left','lunge-right','up-left','up-right','side-left','side-right','face-left','face-right'];
-const FULL_IMG = ['star','spidey','hop','run','crunch','shark','robot'];   // order = chord I..VII; chordPose() below returns indices into this list
+const FULL_IMG = ['star','spidey','hop','run','shark','crunch','robot'];   // order = chord I..VII; chordPose() below returns indices into this list
 const FLIP_ARMS = false;   // set true if your arm PNGs are drawn pointing toward the viewer's left instead of right
 const pic = (path, cls='') => { const im = new Image(); im.src = `imgs/body/${path}.png`; im.alt = ''; im.className = cls; return im; };
 
@@ -201,7 +201,7 @@ function buildLimbs(){
   c.leg.forEach((id,i) => cell($('#legs'), pic('legs/'+LEG_IMG[id]), c.name('g',i), pcs.g, i));
 }
 buildLimbs();
-for(let d=0; d<7; d++){ const e = document.createElement('div'); e.className = 'it'; e.appendChild(pic('full/'+FULL_IMG[d], ['spidey','crunch'].includes(FULL_IMG[d]) ? 'mir' : '')); e.insertAdjacentHTML('beforeend', '<span><b></b><small></small></span>'); $('#chords').appendChild(e); cc[d] = e; }
+for(let d=0; d<7; d++){ const e = document.createElement('div'); e.className = 'it'; e.appendChild(pic('full/'+FULL_IMG[d], ['shark','crunch'].includes(FULL_IMG[d]) ? 'mir' : '')); e.insertAdjacentHTML('beforeend', '<span><b></b><small></small></span>'); $('#chords').appendChild(e); cc[d] = e; }
 function render(){
   for(const k of ['l','r','g']) pcs[k].forEach((e,i) => { e.classList.toggle('on', sel[k]===i); if(S.mode==='d2') e.lastChild.textContent = cfg().name(k,i); });
   kc.forEach((e,i) => e.classList.toggle('on', ALPH[i]===tonic));
@@ -250,10 +250,10 @@ function feats(lm, asp){
   return {P, T, R:arm(P,11,1,T), L:arm(P,12,-1,T), g:legPose(P,T), lg:legStats(P,T), sw:Math.abs(P[11].x-P[12].x)/T,
     tl:Math.abs(Math.atan2(sh.x-hp.x, hp.y-sh.y))*180/Math.PI, tls:Math.atan2(sh.x-hp.x, hp.y-sh.y)*180/Math.PI, hd:(sh.y-P[0].y)/T < .12, kx:((lm[23].x+lm[24].x)/2)};
 }
-function chordPose(F){                                       // 0 Star 1 Spidey 2 Hop 3 Run 4 Crunch 5 Shark 6 Robot
+function chordPose(F){                                       // 0 Star 1 Spidey 2 Hop 3 Run 4 Shark 5 Crunch 6 Robot
   const {R,L,g,lg,T,P} = F, mx = (P[11].x+P[12].x)/2, sy = (P[11].y+P[12].y)/2, raised = [6,7,8,9].includes(g);
   if(F.sw < TURN){                                            // body turned sideways to the camera
-    if(R.bend > 130 && L.bend > 130 && ((R.dy < -.08 && L.dy > .08) || (L.dy < -.08 && R.dy > .08))) return 5;   // shark: both arms forward, one high one low
+    if(P[0].x < mx && R.bend > 130 && L.bend > 130 && R.W.x < P[11].x && L.W.x < P[12].x) return 4; // shark: facing left, both arms straight and extended to the left
     if(R.bend < 135 && L.bend < 135) return 3;                // running (side view): both arms bent
     return null;
   }
@@ -273,7 +273,7 @@ function chordPose(F){                                       // 0 Star 1 Spidey 
         feet    = a => Math.min(Math.hypot(a.W.x-P[27].x, a.W.y-P[27].y), Math.hypot(a.W.x-P[28].x, a.W.y-P[28].y)) / T,
         lunge   = a => lg.vis && (lg.drop < LUNGE_HIP || feet(a) < LUNGE_HAND);   // deep lunge: waist low to the ground, or the reaching hand down by the feet
   if(upOut(R) && reachDn(L) && lunge(L)) return 1;                          // spidey (mirrored): deep lunge, right arm up and out, left hand down to the ground
-  if(F.tls > CRUNCH_TILT && over(L) && low(R)) return 4;                    // crunch (mirrored): torso leaning right, left arm overhead reaching right, right arm at the side/hip
+  if(F.tls > CRUNCH_TILT && over(L) && low(R)) return 5;                   // crunch (mirrored): torso leaning right, left arm overhead reaching right, right arm at the side/hip
   if(upV(L) && hip(R)) return 0;                                            // star: left arm up, right hand on hip
   if(upV(R) && !hip(L) && L.dy > .3) return 3;                              // run: right arm up, left arm down
   if(F.sw < RUN_TURN && R.bend < 135 && L.bend < 135 && !(hip(R) && hip(L)) &&   // run (body only slightly turned): both arms bent, and legs in a running stride
@@ -283,7 +283,7 @@ function chordPose(F){                                       // 0 Star 1 Spidey 
 const TURN = .55;   // shoulder-width / torso-length below this = body is turned sideways
 const OVER = .1;   // wrist this close (in torso lengths) to the head's centerline, or past it, = arm is reaching across the head (crunch) rather than straight up
 const ROBOT_SEP = 1.0, ROBOT_KNEE = 150;   // robot legs: ankles at least this far apart (torso lengths) and both knee angles below this many degrees
-const CRUNCH_TILT = 8;   // degrees the torso must lean to the user's left for crunch
+const CRUNCH_TILT = 8;   // degrees the torso must lean to the user's right for crunch
 const RUN_TURN = .7;   // run (bent arms + running legs) is accepted up to this shoulder-width / torso-length (TURN above is the strict side-on limit; bigger = can face the camera more)
 const RUN_KNEE = 150, RUN_STRIDE_Y = .12, RUN_STRIDE_X = .9;   // run legs: at least one knee bent below this angle, AND ankles at different heights (torso lengths) or spread wide
 const LUNGE_HIP = .8, LUNGE_HAND = .8;   // spidey lunge: waist height / leg length below this, OR the down hand within this many torso lengths of an ankle
