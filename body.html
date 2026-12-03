@@ -142,7 +142,7 @@ const WASM = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"
 const MODELS = ["full","lite"].map(v => `https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_${v}/float16/1/pose_landmarker_${v}.task`);
 
 /* ---- tuning knobs (all distances are in torso lengths, T) ---- */
-const HOLD = 3, VIS = .5, JUMP = .15, COOL = 800;
+const HOLD = 3, VIS = .5, VIS_LOW = .3, JUMP = .15, COOL = 800;
 const $ = s => document.querySelector(s);
 const LETT = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'], FLAT = ['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
 const dual = pc => LETT[pc]===FLAT[pc] ? LETT[pc] : `${LETT[pc]}/${FLAT[pc]}`;
@@ -216,7 +216,7 @@ function render(){
 const ang = (a,b,c) => { const u = [a.x-b.x,a.y-b.y], v = [c.x-b.x,c.y-b.y]; return Math.acos(Math.max(-1,Math.min(1,(u[0]*v[0]+u[1]*v[1])/((Math.hypot(...u)*Math.hypot(...v))||1))))*180/Math.PI; };
 function arm(P, i, sgn, T){
   const S = P[i], E = P[i+2], W = P[i+4], H = P[i+12], dx = sgn*(W.x-S.x), dy = W.y-S.y, th = Math.atan2(dx,dy)*180/Math.PI;
-  const a = {th, A:Math.abs(th), bend:ang(S,E,W), ex:sgn*(E.x-S.x)/T, wh:Math.hypot(W.x-H.x,W.y-H.y)/T, hx:sgn*(W.x-H.x)/T, hy:(W.y-H.y)/T, wn:Math.hypot(W.x-P[0].x,W.y-P[0].y)/T, ho:sgn*(W.x-P[0].x)/T, ws:Math.hypot(W.x-S.x,W.y-S.y)/T, up:(E.y-W.y)/T, dy:dy/T, W, S};
+  const a = {th, A:Math.abs(th), bend:ang(S,E,W), ex:sgn*(E.x-S.x)/T, wh:Math.hypot(W.x-H.x,W.y-H.y)/T, hx:sgn*(W.x-H.x)/T, hy:(W.y-H.y)/T, wn:Math.hypot(W.x-P[0].x,W.y-P[0].y)/T, ho:sgn*(W.x-P[0].x)/T, ws:Math.hypot(W.x-S.x,W.y-S.y)/T, up:(E.y-W.y)/T, dy:dy/T, ox:dx/T, W, S};
   a.p = armPose(a); return a;
 }
 function armPose(a){
@@ -243,8 +243,8 @@ function legPose(P, T){
 }
 function legStats(P, T){
   const d = (a,b) => Math.hypot(a.x-b.x, a.y-b.y), len = Math.max(d(P[23],P[25])+d(P[25],P[27]), d(P[24],P[26])+d(P[26],P[28]));
-  return {vis:[25,26,27,28].every(i => P[i].v >= VIS), sep:Math.abs(P[28].x-P[27].x)/T, kL:ang(P[24],P[26],P[28]), kR:ang(P[23],P[25],P[27]), ady:Math.abs(P[28].y-P[27].y)/T,
-    drop:((P[27].y+P[28].y)/2 - (P[23].y+P[24].y)/2) / (len || 1)};   // waist height above the ankles as a fraction of leg length: ~1 standing, small in a deep lunge
+  return {vis:[25,26,27,28].every(i => P[i].v >= VIS), seen:[25,26,27,28].every(i => P[i].v >= VIS_LOW), sep:Math.abs(P[28].x-P[27].x)/T, kL:ang(P[24],P[26],P[28]), kR:ang(P[23],P[25],P[27]), ady:Math.abs(P[28].y-P[27].y)/T,
+    drop:(Math.max(P[27].y,P[28].y) - (P[23].y+P[24].y)/2) / (len || 1)};   // waist height above the PLANTED (lowest) ankle as a fraction of leg length: ~1 standing or running (a lifted foot no longer counts as crouching), small in a deep lunge
 }
 function feats(lm, asp){
   const P = lm.map(p => ({x:p.x*asp, y:p.y, v:p.visibility ?? 1})), mid = (a,b) => ({x:(a.x+b.x)/2, y:(a.y+b.y)/2});
@@ -252,43 +252,65 @@ function feats(lm, asp){
   return {P, T, R:arm(P,11,1,T), L:arm(P,12,-1,T), g:legPose(P,T), lg:legStats(P,T), sw:Math.abs(P[11].x-P[12].x)/T,
     tl:Math.abs(Math.atan2(sh.x-hp.x, hp.y-sh.y))*180/Math.PI, tls:Math.atan2(sh.x-hp.x, hp.y-sh.y)*180/Math.PI, hd:(sh.y-P[0].y)/T < .12, kx:((lm[23].x+lm[24].x)/2)};
 }
+/* predicates shared by chordPose() and the debug panel (press D) so what you see is what is being tested */
+function rules(F){
+  const {R,L,lg,P,T} = F;
+  const feet = a => Math.min(Math.hypot(a.W.x-P[27].x, a.W.y-P[27].y), Math.hypot(a.W.x-P[28].x, a.W.y-P[28].y)) / T;
+  const hipTight = a => a.p === 8 && a.bend < 100;                           // a sharply bent elbow with the hand on the hip (a relaxed, bent down-ish arm is NOT this)
+  const k = {feetL: feet(L)};
+  // spidey: R arm out to the side (level or a bit up), L arm down, body low
+  k.spideyR = R.th > 0 && R.A >= SPIDEY_R_MIN && R.A < SPIDEY_R_MAX && R.bend > 100;
+  k.spideyL = L.A < SPIDEY_L_MAXA && L.bend > 100 && L.dy > .4;
+  k.low     = lg.seen && (lg.drop < SPIDEY_DROP || k.feetL < SPIDEY_FEET);
+  // crunch: torso leaning to the user's right, L hand overhead and across toward the right, R arm down / on hip
+  k.tilt    = F.tls > CRUNCH_TILT;
+  k.overL   = L.dy < -.2 && L.bend > 100 && (L.ho < OVER_HEAD || L.ox < OVER_SHOULDER);
+  k.lowR    = R.p === 8 || R.dy > .25;
+  k.crunch  = k.tilt && k.overL && k.lowR;
+  // run: R arm up-ish (not just out), L arm down-ish, body roughly standing height
+  k.runR    = (R.th > 0 || R.A >= 150) && R.A >= RUN_R_MIN && R.dy < -.2;
+  k.runL    = L.dy > .25 && L.A < 80 && !hipTight(L);
+  k.stand   = !lg.seen || lg.drop > RUN_MIN_DROP;
+  k.runArms = k.runR && k.runL && k.stand;
+  // run (fallback, body only slightly turned): both arms bent, arms out of phase, a running stride, and NOT leaning/reaching like crunch
+  k.runLegs = F.sw < RUN_TURN && R.bend < 135 && L.bend < 135 && !(R.p === 8 && L.p === 8) && !k.overL && F.tl < CRUNCH_TILT &&
+              Math.abs(R.W.y - L.W.y) / T > RUN_PHASE &&
+              lg.vis && Math.min(lg.kL, lg.kR) < RUN_KNEE && (lg.ady > RUN_STRIDE_Y || lg.sep > RUN_STRIDE_X);
+  return k;
+}
 function chordPose(F){                                       // 0 Star 1 Spidey 2 Hop 3 Run 4 Shark 5 Crunch 6 Robot
-  const {R,L,g,lg,T,P} = F, mx = (P[11].x+P[12].x)/2, sy = (P[11].y+P[12].y)/2, raised = [6,7,8,9].includes(g);
-  if(F.sw < TURN){                                            // body turned sideways to the camera
+  const {R,L,g,lg,T,P} = F, mx = (P[11].x+P[12].x)/2, sy = (P[11].y+P[12].y)/2, raised = [6,7,8,9].includes(g), side = F.sw < TURN;
+  if(side){                                                   // body turned sideways to the camera
     if(P[0].x < mx && R.bend > 130 && L.bend > 130 && R.W.x < P[11].x && L.W.x < P[12].x) return 4; // shark: facing left, both arms straight and extended to the left
     if(R.bend < 135 && L.bend < 135) return 3;                // running (side view): both arms bent
-    return null;
+    // anything else falls through to the arm-based poses below (spidey / crunch / run) instead of giving up: twisting a little must not disable them
+  } else {
+    const crossed = (a,s) => a.bend < 135 && s*(a.W.x-mx)/T < .15 && Math.abs(a.W.y-sy)/T < .5;   // forearm across the chest, hand at/past the centerline
+    if(crossed(R,1) && crossed(L,-1) && raised) return 2;     // hop: arms crossed on chest + one leg lifted
+
+    // robot: both upper arms out to the sides, both forearms pointing up (elbows bent), legs apart and bent (legs only checked if the tracker can see them)
+    const goalpost = a => a.ex > .4 && a.bend > 40 && a.bend < 135 && a.up > .2;
+    if(goalpost(R) && goalpost(L) && (!lg.vis || (lg.sep > ROBOT_SEP && lg.kL < ROBOT_KNEE && lg.kR < ROBOT_KNEE))) return 6;
   }
-  const crossed = (a,s) => a.bend < 135 && s*(a.W.x-mx)/T < .15 && Math.abs(a.W.y-sy)/T < .5;   // forearm across the chest, hand at/past the centerline
-  if(crossed(R,1) && crossed(L,-1) && raised) return 2;       // hop: arms crossed on chest + one leg lifted
 
-  // robot: both upper arms out to the sides, both forearms pointing up (elbows bent), legs apart and bent (legs only checked if the tracker can see them)
-  const goalpost = a => a.ex > .4 && a.bend > 40 && a.bend < 135 && a.up > .2;
-  if(goalpost(R) && goalpost(L) && (!lg.vis || (lg.sep > ROBOT_SEP && lg.kL < ROBOT_KNEE && lg.kR < ROBOT_KNEE))) return 6;
-
-  const upV     = a => a.A >= 145 && a.dy < -.3 && a.ho >= OVER,            // hand high overhead, not leaning across the head
-        over    = a => a.dy < -.3 && a.ho < OVER && a.bend > 110,           // hand overhead and reaching across to the other side
-        upOut   = a => a.th > 0 && a.A >= 95 && a.A < 145 && a.bend > 120,  // arm extended diagonally up and out
-        reachDn = a => a.A < 50 && a.bend > 130 && a.dy > .5,               // arm straight down toward the ground
-        hip     = a => a.p === 8,
-        low     = a => a.p === 8 || a.dy > .25,                             // hand at the hip or hanging below the shoulder
-        feet    = a => Math.min(Math.hypot(a.W.x-P[27].x, a.W.y-P[27].y), Math.hypot(a.W.x-P[28].x, a.W.y-P[28].y)) / T,
-        lunge   = a => lg.vis && (lg.drop < LUNGE_HIP || feet(a) < LUNGE_HAND);   // deep lunge: waist low to the ground, or the reaching hand down by the feet
-  if(upOut(R) && reachDn(L) && lunge(L)) return 1;                          // spidey (mirrored): deep lunge, right arm up and out, left hand down to the ground
-  if(F.tls > CRUNCH_TILT && over(L) && low(R)) return 5;                   // crunch (mirrored): torso leaning right, left arm overhead reaching right, right arm at the side/hip
-  if(upV(L) && hip(R)) return 0;                                            // star: left arm up, right hand on hip
-  if(upV(R) && !hip(L) && L.dy > .3) return 3;                              // run: right arm up, left arm down
-  if(F.sw < RUN_TURN && R.bend < 135 && L.bend < 135 && !(hip(R) && hip(L)) &&   // run (body only slightly turned): both arms bent, and legs in a running stride
-     lg.vis && Math.min(lg.kL, lg.kR) < RUN_KNEE && (lg.ady > RUN_STRIDE_Y || lg.sep > RUN_STRIDE_X)) return 3;
+  const k = rules(F), upV = a => a.A >= 145 && a.dy < -.3 && a.ho >= OVER, hip = a => a.p === 8;
+  if(k.spideyR && k.spideyL && k.low) return 1;               // spidey (mirrored): low lunge, right arm out (and a bit up), left hand down toward the feet
+  if(k.crunch) return 5;                                      // crunch (mirrored): torso leaning right, left arm overhead reaching right, right arm at the side/hip
+  if(!side && upV(L) && hip(R)) return 0;                     // star: left arm up, right hand on hip
+  if(k.runArms) return 3;                                     // run: right arm up-ish, left arm down-ish, normal height
+  if(k.runLegs) return 3;                                     // run (bent arms + running legs)
   return null;
 }
 const TURN = .55;   // shoulder-width / torso-length below this = body is turned sideways
-const OVER = .1;   // wrist this close (in torso lengths) to the head's centerline, or past it, = arm is reaching across the head (crunch) rather than straight up
+const OVER = .1;   // star: the raised hand must be at least this far (torso lengths) outside the head's centerline, otherwise it is "reaching across"
+const OVER_HEAD = .25, OVER_SHOULDER = -.15;   // crunch: raised hand counts as "over" if it is within OVER_HEAD of the head's centerline (or past it), OR it is past its own shoulder toward the other side by OVER_SHOULDER (leaning tilts both, so test both ways)
 const ROBOT_SEP = 1.0, ROBOT_KNEE = 150;   // robot legs: ankles at least this far apart (torso lengths) and both knee angles below this many degrees
-const CRUNCH_TILT = 8;   // degrees the torso must lean to the user's right for crunch
+const CRUNCH_TILT = 6;   // degrees the torso must lean to the user's right for crunch (was 8)
 const RUN_TURN = .7;   // run (bent arms + running legs) is accepted up to this shoulder-width / torso-length (TURN above is the strict side-on limit; bigger = can face the camera more)
-const RUN_KNEE = 150, RUN_STRIDE_Y = .12, RUN_STRIDE_X = .9;   // run legs: at least one knee bent below this angle, AND ankles at different heights (torso lengths) or spread wide
-const LUNGE_HIP = .8, LUNGE_HAND = .8;   // spidey lunge: waist height / leg length below this, OR the down hand within this many torso lengths of an ankle
+const RUN_KNEE = 150, RUN_STRIDE_Y = .12, RUN_STRIDE_X = .9, RUN_PHASE = .3;   // run legs: at least one knee bent below this angle, AND ankles at different heights (torso lengths) or spread wide; RUN_PHASE = the two wrists must differ in height by this much (arms out of phase)
+const RUN_R_MIN = 105, RUN_MIN_DROP = .75;   // run arms: right arm at least this many degrees from straight down ("up-ish", not just out); body not crouched below this waist-height / leg-length
+const SPIDEY_R_MIN = 70, SPIDEY_R_MAX = 150, SPIDEY_L_MAXA = 60;   // spidey arms: right arm between these angles from straight down (90 = level out to the side); left arm within SPIDEY_L_MAXA of straight down
+const SPIDEY_DROP = .88, SPIDEY_FEET = 1.0;   // spidey body is "low" if waist height / leg length is below SPIDEY_DROP (standing is ~1.0), OR the left hand is within SPIDEY_FEET torso lengths of an ankle
 const HIP_OUT = .8;   // how far outside the tracked hip (in torso lengths) a hand can be and still count as on the hip
 const hold = {};
 function stable(id, v){ const h = hold[id] || (hold[id] = {v:null,c:0,out:null}); if(v===h.v) h.c++; else { h.v = v; h.c = 1; } if(h.c >= HOLD) h.out = v; return h.out; }
