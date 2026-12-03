@@ -201,7 +201,7 @@ function buildLimbs(){
   c.leg.forEach((id,i) => cell($('#legs'), pic('legs/'+LEG_IMG[id]), c.name('g',i), pcs.g, i));
 }
 buildLimbs();
-for(let d=0; d<7; d++){ const e = document.createElement('div'); e.className = 'it'; e.appendChild(pic('full/'+FULL_IMG[d], FULL_IMG[d]==='spidey' ? 'mir' : '')); e.insertAdjacentHTML('beforeend', '<span><b></b><small></small></span>'); $('#chords').appendChild(e); cc[d] = e; }
+for(let d=0; d<7; d++){ const e = document.createElement('div'); e.className = 'it'; e.appendChild(pic('full/'+FULL_IMG[d], ['spidey','crunch'].includes(FULL_IMG[d]) ? 'mir' : '')); e.insertAdjacentHTML('beforeend', '<span><b></b><small></small></span>'); $('#chords').appendChild(e); cc[d] = e; }
 function render(){
   for(const k of ['l','r','g']) pcs[k].forEach((e,i) => { e.classList.toggle('on', sel[k]===i); if(S.mode==='d2') e.lastChild.textContent = cfg().name(k,i); });
   kc.forEach((e,i) => e.classList.toggle('on', ALPH[i]===tonic));
@@ -272,8 +272,8 @@ function chordPose(F){                                       // 0 Star 1 Spidey 
         low     = a => a.p === 8 || a.dy > .25,                             // hand at the hip or hanging below the shoulder
         feet    = a => Math.min(Math.hypot(a.W.x-P[27].x, a.W.y-P[27].y), Math.hypot(a.W.x-P[28].x, a.W.y-P[28].y)) / T,
         lunge   = a => lg.vis && (lg.drop < LUNGE_HIP || feet(a) < LUNGE_HAND);   // deep lunge: waist low to the ground, or the reaching hand down by the feet
-  if(upOut(L) && reachDn(R) && lunge(R)) return 1;                          // spidey: deep lunge, left arm up and out, right hand down to the ground
-  if(F.tls < -CRUNCH_TILT && over(R) && low(L)) return 4;                   // crunch: torso leaning left, right arm overhead reaching left, left arm at the side/hip
+  if(upOut(R) && reachDn(L) && lunge(L)) return 1;                          // spidey (mirrored): deep lunge, right arm up and out, left hand down to the ground
+  if(F.tls > CRUNCH_TILT && over(L) && low(R)) return 4;                    // crunch (mirrored): torso leaning right, left arm overhead reaching right, right arm at the side/hip
   if(upV(L) && hip(R)) return 0;                                            // star: left arm up, right hand on hip
   if(upV(R) && !hip(L) && L.dy > .3) return 3;                              // run: right arm up, left arm down
   if(F.sw < RUN_TURN && R.bend < 135 && L.bend < 135 && !(hip(R) && hip(L)) &&   // run (body only slightly turned): both arms bent, and legs in a running stride
