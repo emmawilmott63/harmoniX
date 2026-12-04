@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>HarmoniX · Body</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,600&family=Jost:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Infant:ital,wght@0,600;1,600&family=Quicksand:wght@400;500;600&family=Playwrite+FR+Trad:wght@400&display=swap">
 <style>
 :root{--bg:#2d1d66;--panel:#2a1b6a;--ink:#f1e4ff;--muted:#cdb8f5;--line:#7f69c4;--soft:rgba(255,255,255,.1);--accent:#f6c9e4;--accent-ink:#3a2780}
 html,body{height:100%;margin:0}
-body{background:radial-gradient(ellipse at 50% 38%,#7b5bc0,#52389a 55%,#2d1d66) fixed;color:var(--ink);font:15px/1.4 Jost,system-ui,sans-serif;overflow:hidden}
+body{background:radial-gradient(ellipse at 50% 38%,#7b5bc0,#52389a 55%,#2d1d66) fixed;color:var(--ink);font:15px/1.4 Quicksand,system-ui,sans-serif;overflow:hidden}
 body::before{content:"";position:fixed;inset:12px;border:1.2px solid var(--accent);border-radius:22px;outline:1.5px dotted #cdb8f5b3;outline-offset:-9px;pointer-events:none;z-index:9}
 body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:9;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 1L15 8L8 15L1 8Z' fill='%233a2780' stroke='%23f6c9e4' stroke-width='1.2'/%3E%3C/svg%3E") left 4.6px top 50%/16px 16px no-repeat,
 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 1L15 8L8 15L1 8Z' fill='%233a2780' stroke='%23f6c9e4' stroke-width='1.2'/%3E%3C/svg%3E") right 4.6px top 50%/16px 16px no-repeat,
@@ -60,46 +60,48 @@ linear-gradient(rgba(58,39,128,.4),rgba(34,20,92,.5))}
 #cam{filter:saturate(.5) brightness(.8) contrast(1.05)}
 #cam{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #video{position:absolute;width:1px;height:1px;opacity:0}
-#start{z-index:5!important;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:5;padding:12px 34px;font:500 14px Jost,system-ui,sans-serif;letter-spacing:4px;text-transform:uppercase;background:rgba(255,255,255,.1);color:var(--accent);border:1px solid var(--accent);border-radius:28px;outline:1px dotted var(--accent);outline-offset:5px;box-shadow:0 0 34px #b79cf077;backdrop-filter:blur(6px);cursor:pointer}
+#start{z-index:5!important;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:5;padding:12px 34px;font:600 14px Quicksand,system-ui,sans-serif;letter-spacing:4px;text-transform:uppercase;background:rgba(255,255,255,.1);color:var(--accent);border:1px solid var(--accent);border-radius:28px;outline:1px dotted var(--accent);outline-offset:5px;box-shadow:0 0 34px #ffb6e677;backdrop-filter:blur(6px);cursor:pointer}
 .ov{position:absolute;background:color-mix(in srgb,var(--panel) 55%,transparent);backdrop-filter:blur(6px);border:1px solid var(--line);border-radius:20px}
 #vol{left:12px;top:12px;bottom:12px;width:34px;overflow:hidden;border-radius:17px}
-#volfill{position:absolute;left:0;right:0;bottom:0;background:color-mix(in srgb,var(--accent) 40%,transparent)}
+#volfill{position:absolute;left:0;right:0;bottom:0;background:color-mix(in srgb,var(--accent) 78%,transparent);box-shadow:0 0 9px 3px #ffb6e688,inset 0 0 10px #fff0fb99;filter:drop-shadow(0 0 5px #ffb6e6aa);transition:height .08s linear}
 #knob{position:absolute;left:3px;right:3px;height:8px;margin-top:-4px;border-radius:4px;background:var(--accent)}
 #spk{position:absolute;left:5px;bottom:6px;width:24px;height:24px;color:var(--ink)}
 .stack{display:flex;flex-direction:column;padding:5px;gap:2px;top:12px;bottom:12px}
 .it{flex:1;min-height:0;display:flex;align-items:center;gap:8px;padding:2px 9px;border-radius:15px}
 .it img{height:100%;max-height:56px;aspect-ratio:1;flex:none;object-fit:contain}
-.it b{display:block;font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-weight:600;font-size:17px;line-height:1.1;letter-spacing:.5px}
+.it b{display:block;font-family:'Cormorant Infant',Georgia,serif;font-style:italic;font-weight:600;font-size:17px;line-height:1.1;letter-spacing:.5px}
 .it small{display:block;font-size:11px;opacity:.75;line-height:1.1}
 .it.on{background:var(--accent);color:var(--accent-ink)}
 #lstack{left:56px;width:132px}#quals{left:56px;width:168px}#rstack{right:12px;width:112px}
 #kbd{right:12px;top:12px;bottom:12px;width:174px;border:0;border-radius:12px;background:transparent;backdrop-filter:none;display:flex;flex-direction:column;padding:4px;gap:5px}
-.key{flex:1;align-self:stretch;width:100%;box-sizing:border-box;display:flex;align-items:center;padding-left:16px;border:1px solid var(--line);border-radius:18px;background:rgba(255,255,255,.07);font-size:18px;font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-weight:600;}
+.key{flex:1;align-self:stretch;width:100%;box-sizing:border-box;display:flex;align-items:center;padding-left:16px;border:1px solid var(--line);border-radius:18px;background:rgba(255,255,255,.07);font-size:18px;font-family:'Cormorant Infant',Georgia,serif;font-style:italic;font-weight:600;}
 .key::before{content:"";width:9px;height:9px;border-radius:50%;margin-right:10px;background:#cdb8f5;box-shadow:0 0 0 3px #cdb8f533}
 .key.on::before{background:var(--accent-ink);box-shadow:0 0 0 3px #3a278033}
 .key.acc{width:100%;background:var(--soft)}
 .key.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .wheel{height:min(340px,88%);aspect-ratio:1;top:50%;transform:translateY(-50%);border-radius:50%;border:0;background:none;backdrop-filter:none}
-.wheel{filter:drop-shadow(0 0 14px #b79cf066)}
+.wheel{filter:drop-shadow(0 0 14px #ffb6e655)}
 #lwheel{left:64px}#rwheel{right:32px}
 .wheel svg{width:100%;height:100%}
 .arc{fill:#3b2a85;stroke:#f1e4ff;stroke-width:1.2}
 .ring{fill:none;stroke:#f1e4ff;stroke-width:1.4}.dots{fill:none;stroke:#cdb8f5;stroke-opacity:.7;stroke-width:1.8;stroke-dasharray:.1 5;stroke-linecap:round}.web{stroke:#f1e4ff;stroke-opacity:.55;stroke-width:.6}.inr{fill:none;stroke:#cdb8f5;stroke-opacity:.35;stroke-width:.6;stroke-dasharray:2 3}.halo{fill:none;stroke:#cdb8f5;stroke-opacity:.5;stroke-width:.6}.seg2.on .halo{stroke:var(--accent);stroke-opacity:1}.wheel .ctr{fill:var(--accent)}
 .seg2.on .arc{fill:var(--accent)}
-.wheel text{fill:var(--ink);text-anchor:middle;dominant-baseline:middle;font-size:10.5px;font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-weight:600;}
+.wheel text{fill:var(--ink);text-anchor:middle;dominant-baseline:middle;font-size:10.5px;font-family:'Cormorant Infant',Georgia,serif;font-style:italic;font-weight:600;}
 .wheel .t2{font-size:9px}
 .seg2.on text{fill:var(--accent-ink)}
 .wheel .hole{fill:color-mix(in srgb,var(--panel) 55%,transparent)}
 
-header .swap{margin-left:auto;display:flex;align-items:center;border:1px solid var(--line);border-radius:20px;padding:4px 10px;color:var(--ink);background:rgba(255,255,255,.07)}
-.swap img{height:28px;width:auto;filter:invert(1)}
+header .swap{margin-left:auto;display:flex;align-items:center;border:1px solid var(--line);border-radius:20px;padding:4px 10px;color:var(--ink);background:rgba(255,255,255,.07);box-shadow:0 0 7px rgba(246,201,228,.2),0 0 16px rgba(246,201,228,.1),inset 0 0 8px rgba(246,201,228,.06);transition:border-color .2s ease,background .2s ease,box-shadow .2s ease}
+.swap img{height:28px;width:auto;filter:invert(1) drop-shadow(0 0 3px rgba(246,201,228,.82)) drop-shadow(0 0 8px rgba(246,201,228,.5));transition:filter .2s ease}
+header .swap:hover,header .swap:focus-visible{border-color:var(--accent);background:rgba(246,201,228,.12);box-shadow:0 0 8px rgba(246,201,228,.42),0 0 20px rgba(246,201,228,.25),inset 0 0 10px rgba(246,201,228,.1)}
+header .swap:hover img,header .swap:focus-visible img{filter:invert(1) drop-shadow(0 0 5px rgba(246,201,228,.98)) drop-shadow(0 0 13px rgba(246,201,228,.72))}
 .grid{position:absolute;display:grid;gap:3px;padding:4px}
 #armL,#armR{top:12px;bottom:112px;width:96px;grid-template:repeat(var(--n,12),1fr)/1fr}
 #armL .pc,#armR .pc{flex-direction:row;justify-content:flex-start;gap:6px;padding:2px 6px;font-size:13px}
 #armL .pc img,#armR .pc img{flex:none;width:auto;height:100%;max-height:38px;aspect-ratio:1}
 .pc img.mir,.it img.mir{transform:scaleX(-1)}
 #armL{left:12px}#armR{right:12px}
-#armL .pc,#armR .pc,#legs .pc{font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-weight:600}
+#armL .pc,#armR .pc,#legs .pc{font-family:'Cormorant Infant',Georgia,serif;font-style:normal;font-weight:600}
 #armL .pc{font-size:16px}#armR .pc{font-size:16px}#legs .pc{font-size:19px}
 #legs{left:12px;right:12px;bottom:12px;height:76px;grid-template:1fr/repeat(var(--n,12),1fr)}
 #keys{left:12px;right:12px;bottom:12px;height:80px;grid-template:1fr/repeat(12,1fr);gap:5px;padding:0;border:0;background:transparent;backdrop-filter:none}
@@ -110,7 +112,7 @@ header .swap{margin-left:auto;display:flex;align-items:center;border:1px solid v
 .pc img,.it img{filter:invert(1)}
 .pc.on img,.it.on img{filter:none}
 .pc.on,.it.on{background:var(--accent);color:var(--accent-ink)}
-#keys .pc{font-size:19px;font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-weight:600;border:1px solid var(--line);border-radius:26px;background:#3b2a85}
+#keys .pc{font-size:19px;font-family:'Cormorant Infant',Georgia,serif;font-style:italic;font-weight:600;border:1px solid var(--line);border-radius:26px;background:#3b2a85}
 #keys .pc.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 #chords{left:12px;width:140px;top:12px;bottom:100px}
 #mm{right:12px;top:12px;display:flex;align-items:center;gap:8px;padding:6px 10px}
@@ -119,12 +121,33 @@ header .swap{margin-left:auto;display:flex;align-items:center;border:1px solid v
 #mm button.on{background:var(--accent);color:var(--accent-ink)}
 .k-d2{display:none}.m-d2 .k-d2{display:flex}
 .m-d2 #chords,.m-d2 #keys,.m-d2 #mm,.m-dia #armL,.m-dia #armR,.m-dia #legs{display:none}
+.lbl,.seg button,#mm button{font-family:'Cormorant Infant',Georgia,serif;font-style:normal;font-weight:600;letter-spacing:1.2px}
+
+/* stronger glow on the hand/body toggle button */
+header{overflow:visible;position:relative;z-index:3}
+@media (max-width:820px){header{overflow-x:auto;overflow-y:hidden}}
+header .swap{border-color:var(--accent);box-shadow:0 0 12px 2px rgba(246,201,228,.6),0 0 30px 6px rgba(255,182,230,.45),inset 0 0 10px rgba(246,201,228,.28)}
+.swap img{filter:invert(1) drop-shadow(0 0 4px rgba(246,201,228,.95)) drop-shadow(0 0 11px rgba(246,201,228,.7))}
+header .swap:hover,header .swap:focus-visible{box-shadow:0 0 16px 4px rgba(246,201,228,.8),0 0 42px 10px rgba(255,182,230,.6),inset 0 0 12px rgba(246,201,228,.4)}
+header .swap:hover img,header .swap:focus-visible img{filter:invert(1) drop-shadow(0 0 5px #fff) drop-shadow(0 0 14px rgba(246,201,228,.9))}
+
+/* Playwrite: Start button + chord qualities */
+#start{font-family:'Playwrite FR Trad',cursive;font-style:normal;font-weight:400;text-transform:none;letter-spacing:1px;font-size:13px}
+/* nav bar: labels in Playwrite, options in Quicksand */
+header .lbl{font-family:'Playwrite FR Trad',cursive;font-style:normal;font-weight:400;font-size:12px;text-transform:none;letter-spacing:.3px;line-height:1.2}
+header .seg button{font-family:Quicksand,system-ui,sans-serif;font-style:normal;font-weight:500;font-size:13px;text-transform:uppercase;letter-spacing:1.5px}
+header select,header .btn,header select option{font-family:Quicksand,system-ui,sans-serif;font-style:normal;font-weight:500;font-size:14px;letter-spacing:0}
+/* Maj/Min jump buttons in Playwrite */
+#mm button{font-family:'Playwrite FR Trad',cursive;font-style:normal;font-weight:400;font-size:10px;text-transform:none;letter-spacing:.3px}
+/* Diatonic tab: Playwrite note letters on the arms, italic Cormorant Infant chord names on the legs */
+.m-d2 #armL .pc,.m-d2 #armR .pc{font-family:'Playwrite FR Trad',cursive;font-style:normal;font-weight:400;font-size:10.5px}
+.m-d2 #legs .pc{font-family:'Cormorant Infant',Georgia,serif;font-style:italic;font-weight:600;font-size:19px}
 </style>
 </head>
 <body class="m-dia">
 <div id="app">
 <header>
-  <div class="ctl"><span class="lbl">Mode</span><div class="seg"><button data-v="dia">Dance</button><button data-v="d2">Diatonic</button></div></div>
+  <div class="ctl"><span class="lbl">Mode</span><div class="seg"><button data-v="dia">Magic</button><button data-v="d2">Chaotic</button></div></div>
   <div class="ctl k-d2"><span class="lbl">Key</span><select id="tonic"></select><select id="scale"><option value="0">Major</option><option value="1">Minor</option></select></div>
   <a class="swap" href="hand.html" title="Switch to hand mode"><img src="imgs/hand/hand-icon.png" alt="Hand mode"></a>
 </header>
